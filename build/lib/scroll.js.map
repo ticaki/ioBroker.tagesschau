@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/lib/scroll.ts"],
+  "sourcesContent": ["/**\n * Rotate a list so that it begins with the entry at the given position.\n *\n * @param list the complete list\n * @param position wanted first entry, may be negative or beyond the end\n * @param max maximum number of entries\n * @returns the visible entries and the normalized position\n */\nexport function scrollTo<T>(list: T[], position: number, max: number): { items: T[]; position: number } {\n    if (list.length === 0) {\n        return { items: [], position: 0 };\n    }\n    const rounded = Math.round(position) % list.length;\n    const first = rounded < 0 ? list.length + rounded : rounded;\n    return { items: list.slice(first).concat(list.slice(0, first)).slice(0, max), position: first };\n}\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAQO,SAAS,SAAY,MAAW,UAAkB,KAA+C;AACpG,MAAI,KAAK,WAAW,GAAG;AACnB,WAAO,EAAE,OAAO,CAAC,GAAG,UAAU,EAAE;AAAA,EACpC;AACA,QAAM,UAAU,KAAK,MAAM,QAAQ,IAAI,KAAK;AAC5C,QAAM,QAAQ,UAAU,IAAI,KAAK,SAAS,UAAU;AACpD,SAAO,EAAE,OAAO,KAAK,MAAM,KAAK,EAAE,OAAO,KAAK,MAAM,GAAG,KAAK,CAAC,EAAE,MAAM,GAAG,GAAG,GAAG,UAAU,MAAM;AAClG;",
+  "names": []
+}

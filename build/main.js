@@ -23,6 +23,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_library = require("./lib/library");
+var import_scroll = require("./lib/scroll");
 var definition = __toESM(require("./lib/definition"));
 var import_axios = __toESM(require("axios"));
 import_axios.default.defaults.timeout = 1e4;
@@ -319,6 +320,7 @@ class Tagesschau extends utils.Adapter {
    * update news from tagesschau..
    */
   async updateNews() {
+    var _a;
     const bnews = [];
     await this.library.writedp(
       `news`,
@@ -363,7 +365,18 @@ class Tagesschau extends utils.Adapter {
               );
             }
             this.receivedNews[topic] = data.news;
-            await this.writeNews(data, topic, data.news.length);
+            const position = Number((_a = this.library.readdb(`news.${topic}.controls.firstNewsAt`)) == null ? void 0 : _a.val) || 0;
+            const total = data.news.length;
+            const view = (0, import_scroll.scrollTo)(data.news, position, this.config.maxEntries);
+            data.news = view.items;
+            await this.writeNews(data, topic, total);
+            if (view.position !== position) {
+              await this.confirm(
+                `news.${topic}.controls.firstNewsAt`,
+                view.position,
+                definition.genericStateObjects.firstNewsAt
+              );
+            }
           }
         } else {
           this.receivedNews[topic] = [];
@@ -659,12 +672,9 @@ class Tagesschau extends utils.Adapter {
         let news = this.receivedNews[topic];
         if (news && news.length > 0) {
           news = this.library.cloneGenericObject(news);
-          state.val = Math.round(state.val);
-          state.val = state.val % news.length;
-          state.val = state.val < 0 ? news.length + state.val : state.val;
-          news = news.concat(news.slice(0, state.val));
-          const end = this.config.maxEntries + state.val > news.length ? news.length : this.config.maxEntries + state.val;
-          news = news.slice(state.val, end);
+          const view = (0, import_scroll.scrollTo)(news, state.val, this.config.maxEntries);
+          state.val = view.position;
+          news = view.items;
           await this.writeNews({ news, newsCount: news.length }, topic, void 0);
           await this.confirm(
             `news.${topic}.controls.firstNewsAt`,

@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import type { AdapterClassDefinition } from './lib/library';
 import { Library } from './lib/library';
+import { scrollTo } from './lib/scroll';
 import { genericStateObjects } from './lib/definition';
 
 describe('Library', () => {
@@ -47,5 +48,14 @@ describe('Library', () => {
         expect(written).to.not.have.property('a');
         await library.writedp('a', false, genericStateObjects.scrollForward, true, false, false, true);
         expect(written.a).to.equal(false);
+    });
+});
+
+describe('scrollTo', () => {
+    it('rotates, wraps and limits', () => {
+        expect(scrollTo([0, 1, 2, 3], 3, 2)).to.deep.equal({ items: [3, 0], position: 3 });
+        expect(scrollTo([0, 1, 2, 3], -1, 2)).to.deep.equal({ items: [3, 0], position: 3 });
+        expect(scrollTo([0, 1, 2], 4, 9)).to.deep.equal({ items: [1, 2, 0], position: 1 });
+        expect(scrollTo([], 4, 9)).to.deep.equal({ items: [], position: 0 });
     });
 });

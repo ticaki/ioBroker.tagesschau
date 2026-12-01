@@ -7,6 +7,7 @@
 import * as utils from '@iobroker/adapter-core';
 import type { NewsEntity, responseType, videosType } from './lib/types-d';
 import { Library } from './lib/library';
+import { scrollTo } from './lib/scroll';
 import * as definition from './lib/definition';
 import axios from 'axios';
 axios.defaults.timeout = 10000;
@@ -389,7 +390,19 @@ class Tagesschau extends utils.Adapter {
                             );
                         }
                         this.receivedNews[topic] = data.news;
-                        await this.writeNews(data, topic, data.news.length);
+                        // keep the position the user has scrolled to
+                        const position = Number(this.library.readdb(`news.${topic}.controls.firstNewsAt`)?.val) || 0;
+                        const total = data.news.length;
+                        const view = scrollTo(data.news, position, this.config.maxEntries);
+                        data.news = view.items;
+                        await this.writeNews(data, topic, total);
+                        if (view.position !== position) {
+                            await this.confirm(
+                                `news.${topic}.controls.firstNewsAt`,
+                                view.position,
+                                definition.genericStateObjects.firstNewsAt,
+                            );
+                        }
                     }
                 } else {
                     this.receivedNews[topic] = [];
@@ -718,15 +731,9 @@ class Tagesschau extends utils.Adapter {
                 if (news && news.length > 0) {
                     // is the number in the range of the news?
                     news = this.library.cloneGenericObject(news) as NewsEntity[];
-                    state.val = Math.round(state.val);
-                    state.val = state.val % news.length;
-                    state.val = state.val < 0 ? news.length + state.val : state.val;
-                    news = news.concat(news.slice(0, state.val));
-                    const end =
-                        this.config.maxEntries + state.val > news.length
-                            ? news.length
-                            : this.config.maxEntries + state.val;
-                    news = news.slice(state.val, end);
+                    const view = scrollTo(news, state.val, this.config.maxEntries);
+                    state.val = view.position;
+                    news = view.items;
                     await this.writeNews({ news: news, newsCount: news.length }, topic, undefined);
                     await this.confirm(
                         `news.${topic}.controls.firstNewsAt`,
