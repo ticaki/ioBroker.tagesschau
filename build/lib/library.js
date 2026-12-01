@@ -39,7 +39,7 @@ __export(library_exports, {
   Library: () => Library
 });
 module.exports = __toCommonJS(library_exports);
-var import_fs = __toESM(require("fs"));
+var import_node_fs = __toESM(require("node:fs"));
 var import_definition = require("./definition");
 var _adapter, _prefix;
 class BaseClass {
@@ -174,7 +174,7 @@ class Library extends BaseClass {
           await this.writedp(prefix, null, { ...defChannel, native: { objnode: objNode } });
           for (let i = 0; i < data.length; i++) {
             const d = data[i];
-            const dp = `${prefix}.${`00${i}`.slice(-2)}`;
+            const dp = `${prefix}.${String(i).padStart(2, "0")}`;
             await this.writeFromJson(dp, `${objNode}`, def, d, expandTree, onlyCreate, true);
           }
         } else {
@@ -485,11 +485,9 @@ class Library extends BaseClass {
    * @returns The state in the database.
    */
   setdb(dp, type, val = void 0, stateType = void 0, ack = true, ts = Date.now(), obj = void 0, init = false) {
-    if (typeof type == "object") {
-      type = type;
+    if (typeof type == "object" || type === void 0) {
       this.stateDataBase[dp] = type;
     } else {
-      type = type;
       this.stateDataBase[dp] = {
         type,
         stateTyp: stateType !== void 0 ? stateType : this.stateDataBase[dp] !== void 0 && this.stateDataBase[dp].stateTyp !== void 0 ? this.stateDataBase[dp].stateTyp : void 0,
@@ -542,7 +540,7 @@ class Library extends BaseClass {
    * @param file The file to check.
    */
   fileExistAsync(file) {
-    if (import_fs.default.existsSync(`./admin/${file}`)) {
+    if (import_node_fs.default.existsSync(`./admin/${file}`)) {
       return true;
     }
     return false;
@@ -554,6 +552,7 @@ class Library extends BaseClass {
    * @returns void
    */
   async initStates(states) {
+    var _a, _b;
     if (!states) {
       return;
     }
@@ -564,7 +563,7 @@ class Library extends BaseClass {
       this.setdb(
         dp,
         "state",
-        states[state] && states[state].val ? states[state].val : void 0,
+        (_b = (_a = states[state]) == null ? void 0 : _a.val) != null ? _b : void 0,
         obj && obj.common && obj.common.type ? obj.common.type : void 0,
         states[state] && states[state].ack,
         states[state] && states[state].ts ? states[state].ts : Date.now(),
@@ -588,7 +587,10 @@ class Library extends BaseClass {
       this.log.warn(`garbageColleting with del = true is not well implemented yet!`);
       return;
     }
-    const filteredStateKeys = Object.keys(this.stateDataBase).filter((id) => id.startsWith(prefix));
+    const filteredStateKeys = Object.keys(this.stateDataBase).filter(
+      // controls are user settings
+      (id) => id.startsWith(prefix) && !id.includes(".controls.")
+    );
     const currentTestTime = Date.now() - offset;
     for (const id of filteredStateKeys) {
       const state = this.stateDataBase[id];

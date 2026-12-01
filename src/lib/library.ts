@@ -174,7 +174,7 @@ export class Library extends BaseClass {
                     await this.writedp(prefix, null, { ...defChannel, native: { objnode: objNode } });
                     for (let i = 0; i < data.length; i++) {
                         const d = data[i];
-                        const dp = `${prefix}.${`00${i}`.slice(-2)}`;
+                        const dp = `${prefix}.${String(i).padStart(2, '0')}`;
                         await this.writeFromJson(dp, `${objNode}`, def, d, expandTree, onlyCreate, true);
                     }
                 } else {
@@ -366,11 +366,7 @@ export class Library extends BaseClass {
         dp: string,
         val: ioBroker.StateValue | undefined,
         obj:
-            | ioBroker.ChannelObject
-            | ioBroker.StateObject
-            | ioBroker.DeviceObject
-            | ioBroker.FolderObject
-            | null = null,
+            ioBroker.ChannelObject | ioBroker.StateObject | ioBroker.DeviceObject | ioBroker.FolderObject | null = null,
         ack: boolean = true,
         onlyCreate: boolean = false,
         forceExtend: boolean = false,
@@ -568,11 +564,9 @@ export class Library extends BaseClass {
         obj: ioBroker.Object | undefined = undefined,
         init: boolean = false,
     ): LibraryStateVal {
-        if (typeof type == 'object') {
-            type = type as LibraryStateVal;
+        if (typeof type == 'object' || type === undefined) {
             this.stateDataBase[dp] = type;
         } else {
-            type = type as ioBroker.ObjectType;
             this.stateDataBase[dp] = {
                 type: type,
                 stateTyp:
@@ -671,7 +665,7 @@ export class Library extends BaseClass {
             this.setdb(
                 dp,
                 'state',
-                states[state] && states[state].val ? states[state].val : undefined,
+                states[state]?.val ?? undefined,
                 obj && obj.common && obj.common.type ? obj.common.type : undefined,
                 states[state] && states[state].ack,
                 states[state] && states[state].ts ? states[state].ts : Date.now(),
@@ -697,7 +691,10 @@ export class Library extends BaseClass {
             return;
         }
 
-        const filteredStateKeys = Object.keys(this.stateDataBase).filter(id => id.startsWith(prefix));
+        const filteredStateKeys = Object.keys(this.stateDataBase).filter(
+            // controls are user settings
+            id => id.startsWith(prefix) && !id.includes('.controls.'),
+        );
         const currentTestTime = Date.now() - offset;
         for (const id of filteredStateKeys) {
             const state = this.stateDataBase[id];

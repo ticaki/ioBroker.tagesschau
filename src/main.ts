@@ -11,6 +11,13 @@ import * as definition from './lib/definition';
 import axios from 'axios';
 axios.defaults.timeout = 10000;
 
+// longest delay a node.js timer can handle
+const MAX_TIMER_MINUTES = Math.floor(0x7fffffff / 60000);
+const MAX_TIMER_SECONDS = Math.floor(0x7fffffff / 1000);
+
+// overridable so that the integration tests can use a local mock server
+const API_BASE = process.env.TAGESSCHAU_API_BASE || 'https://www.tagesschau.de/api2u';
+
 // Load your modules here, e.g.:
 // import * as fs from "node:fs";
 
@@ -29,9 +36,8 @@ class Tagesschau extends utils.Adapter {
     ] as (keyof typeof this.config)[];
     private regions = '';
 
-    private breakingNewsDatapointExists = false;
-
-    private isOnline = false;
+    // true at start, so that the first failing request is logged
+    private isOnline = true;
     private warnedNotReachable = false;
     private receivedNews: { [key: string]: NewsEntity[] } = {};
 
@@ -78,7 +84,9 @@ class Tagesschau extends utils.Adapter {
         const maxRegions = 16;
         const interval = this.config.interval * 60000;
         this.config.interval =
-            (typeof this.config.interval !== 'number' || this.config.interval < 5 || this.config.interval > 100000
+            (typeof this.config.interval !== 'number' ||
+            this.config.interval < 5 ||
+            this.config.interval > MAX_TIMER_MINUTES
                 ? 30
                 : this.config.interval) * 60000;
         const changed = interval !== this.config.interval;
@@ -88,7 +96,7 @@ class Tagesschau extends utils.Adapter {
 
         await this.extendForeignObjectAsync(this.namespace, {
             type: 'meta',
-            common: { name: { en: 'Tagesschau Instance', de: 'Tagesschau Instanze' }, type: 'meta.folder' },
+            common: { name: { en: 'Tagesschau Instance', de: 'Tagesschau Instanz' }, type: 'meta.folder' },
             native: {},
         });
 
@@ -138,6 +146,8 @@ class Tagesschau extends utils.Adapter {
                 `news.${topic}.controls.scrollStep`,
                 5,
                 definition.genericStateObjects.scrollStep,
+                true,
+                true,
             );
             await this.library.writedp(
                 `news.${topic}.controls.scrollForward`,
@@ -153,12 +163,33 @@ class Tagesschau extends utils.Adapter {
                 `news.${topic}.controls.autoScrollEnabled`,
                 false,
                 definition.genericStateObjects.autoScrollEnabled,
+                true,
+                true,
             );
             await this.library.writedp(
                 `news.${topic}.controls.autoScrollInterval`,
                 30,
                 definition.genericStateObjects.autoScrollInterval,
+                true,
+                true,
             );
+            // older versions overwrote the settings with -1 while news were disabled
+            const step = this.library.readdb(`news.${topic}.controls.scrollStep`)?.val;
+            if (typeof step !== 'number' || step < 0) {
+                await this.library.writedp(
+                    `news.${topic}.controls.scrollStep`,
+                    5,
+                    definition.genericStateObjects.scrollStep,
+                );
+            }
+            const seconds = this.library.readdb(`news.${topic}.controls.autoScrollInterval`)?.val;
+            if (typeof seconds !== 'number' || seconds < 2) {
+                await this.library.writedp(
+                    `news.${topic}.controls.autoScrollInterval`,
+                    30,
+                    definition.genericStateObjects.autoScrollInterval,
+                );
+            }
             await this.subscribeStatesAsync(`news.${topic}.controls.*`);
         }
 
@@ -167,15 +198,14 @@ class Tagesschau extends utils.Adapter {
         // get all tags
         const obj = await this.getForeignObjectAsync(this.namespace);
         if (obj && obj.native && obj.native.additionalConfig) {
-            this.additionalConfig = obj.native.additionalConfig;
+            this.additionalConfig = { allTags: [], ...obj.native.additionalConfig };
         }
 
         // check selected tags
         if (!this.config.selectedTags) {
             this.config.selectedTags = [];
-        } else {
-            this.updateSelectedTags();
         }
+        this.updateSelectedTags();
         this.log.debug(`Selected Tags: ${JSON.stringify(this.config.selectedTags)}`);
 
         await this.library.writedp(`breakingNewsCount`, 0, definition.genericStateObjects.breakingNewsCount);
@@ -232,10 +262,8 @@ class Tagesschau extends utils.Adapter {
     }
 
     async updateHomepageBreakingNews(): Promise<void> {
-        // Intervall: alle 2 Minuten
-
         try {
-            const url = 'https://www.tagesschau.de/api2u/homepage';
+            const url = `${API_BASE}/homepage`;
             const response = await axios.get(url, {
                 headers: { 'User-Agent': 'ioBroker', accept: 'application/json' },
             });
@@ -266,21 +294,6 @@ class Tagesschau extends utils.Adapter {
                     true,
                 );
                 await this.writeNews({ news: breakingNews }, 'breakingNewsHomepage', breakingNews.length);
-                for (let i = breakingNews.length; i < this.config.maxEntries; i++) {
-                    await this.library.garbageColleting(
-                        `news.breakingNewsHomepage.news.${`00${i}`.slice(-2)}`,
-                        60000,
-                        false,
-                    );
-                    await this.library.writedp(
-                        `news.breakingNewsHomepage.news.${`00${i}`.slice(-2)}`,
-                        undefined,
-                        definition.newsChannel.news._array,
-                        undefined,
-                        undefined,
-                        true,
-                    );
-                }
                 if (this.warnedNotReachable) {
                     this.log.info('Tagesschau homepage API reachable again.');
                     this.warnedNotReachable = false;
@@ -292,7 +305,7 @@ class Tagesschau extends utils.Adapter {
                 this.warnedNotReachable = true;
             }
         }
-        this.homepageTimeout = this.setTimeout(async () => this.updateHomepageBreakingNews(), 5 * 60000); // alle 5 Minuten
+        this.homepageTimeout = this.setTimeout(async () => this.updateHomepageBreakingNews(), 5 * 60000);
     }
 
     updateSelectedTags(): void {
@@ -313,6 +326,8 @@ class Tagesschau extends utils.Adapter {
                         tag.startsWith(selectedUserTags[index].slice(0, -1)),
                     );
                 }
+            } else {
+                tempTags = [selectedUserTags[index]];
             }
             if (tempTags.length > 0) {
                 this.config.selectedTags = this.config.selectedTags.concat(tempTags);
@@ -335,7 +350,7 @@ class Tagesschau extends utils.Adapter {
         );
         try {
             for (const topic of this.topics) {
-                const url = `https://www.tagesschau.de/api2u/news/?regions=${this.regions}&ressort=${topic}`;
+                const url = `${API_BASE}/news/?regions=${this.regions}&ressort=${topic}`;
                 this.log.debug(`News URL for ${topic}: ${url}`);
                 const response = await axios.get(url, { headers: { accept: 'application/json' } });
                 const start = new Date().getTime();
@@ -360,11 +375,14 @@ class Tagesschau extends utils.Adapter {
                                     }
                                 }
                             }
-                            if (news.breakingNews) {
+                            // a story can be part of several topics
+                            if (news.breakingNews && !bnews.some(n => n.sophoraId === news.sophoraId)) {
                                 news.jsDate = new Date(news.date).getTime();
                                 bnews.push(news);
                             }
                         }
+                        // tags that were just received can match a wildcard
+                        this.updateSelectedTags();
                         if (this.config.selectedTags && this.config.selectedTags.length !== 0) {
                             data.news = data.news.filter(
                                 news => news.tags && news.tags.some(tag => this.config.selectedTags.includes(tag.tag)),
@@ -392,24 +410,7 @@ class Tagesschau extends utils.Adapter {
                 bnews.length,
                 definition.genericStateObjects.breakingNewsCount,
             );
-            await this.library.writeFromJson(
-                `news.breakingNews`,
-                `news.breakingNews`,
-                definition.statesObjects,
-                { news: bnews, newsCount: bnews.length },
-                true,
-            );
-            for (let i = bnews.length; i < this.config.maxEntries; i++) {
-                await this.library.garbageColleting(`news.breakingNews.news.${`00${i}`.slice(-2)}`, 60000, false);
-                await this.library.writedp(
-                    `news.breakingNews.news.${`00${i}`.slice(-2)}`,
-                    undefined,
-                    definition.newsChannel.news._array,
-                    undefined,
-                    undefined,
-                    true,
-                );
-            }
+            await this.writeNews({ news: bnews }, 'breakingNews', undefined);
         } catch (e) {
             if (this.isOnline) {
                 this.log.error(`Error: ${e as string}`);
@@ -449,6 +450,7 @@ class Tagesschau extends utils.Adapter {
             //this.log.debug(`News: ${JSON.stringify(news)}`);
         }
         // At this point we sure that the data is valid!
+        const start = Date.now();
         await this.library.writeFromJson(`news.${topic}`, `news.${topic}`, definition.statesObjects, data, true);
         await this.library.writedp(`news.lastUpdate`, new Date().getTime(), definition.genericStateObjects.lastUpdate);
         if (totalNews !== undefined) {
@@ -458,10 +460,12 @@ class Tagesschau extends utils.Adapter {
                 definition.genericStateObjects.totalNewsCount,
             );
         }
+        // 10 ms reserve, the offset is applied a little later than it is calculated
+        // reset everything not written above: unused entries and fields the current news do not have
+        await this.library.garbageColleting(`news.${topic}.news.`, Date.now() - start + 10, false);
         for (let i = data.news.length; i < this.config.maxEntries; i++) {
-            await this.library.garbageColleting(`news.${topic}.news.${`00${i}`.slice(-2)}`, 60000, false);
             await this.library.writedp(
-                `news.${topic}.news.${`00${i}`.slice(-2)}`,
+                `news.${topic}.news.${String(i).padStart(2, '0')}`,
                 undefined,
                 definition.newsChannel.news._array,
                 undefined,
@@ -476,7 +480,7 @@ class Tagesschau extends utils.Adapter {
      */
     async updateVideos(): Promise<void> {
         await this.library.writedp(`videos`, undefined, definition.statesObjects.videos._channel);
-        const url = `https://www.tagesschau.de/api2u/channels`;
+        const url = `${API_BASE}/channels`;
         this.log.debug(`Videos URL: ${url}`);
         try {
             const response = await axios.get(url, { headers: { accept: 'application/json' } });
@@ -515,17 +519,13 @@ class Tagesschau extends utils.Adapter {
                 ];
 
                 const newChannel: videosType['channels'] = [];
-                newChannel[0] = data.channels[0];
-                data.channels[0] = undefined;
-                //data.channels.splice(3, 1);
-                for (let i = 1; i < titlesSort.length; i++) {
+                for (let i = 0; i < titlesSort.length; i++) {
                     const index = data.channels.findIndex(c => {
                         const element = titlesSort[i];
                         return c && c.tracking && c.tracking[0] && c.tracking[0].pti === element.pti;
                     });
                     if (index === -1) {
                         newChannel[i] = undefined;
-                        await this.library.garbageColleting(`videos.channels.${`00${i}`.slice(-2)}`, 60000, false);
                     } else {
                         newChannel[i] = data.channels[index];
                         data.channels[index] = undefined;
@@ -547,15 +547,17 @@ class Tagesschau extends utils.Adapter {
                         news.jsDate = new Date(news.date).getTime();
                     }
                     if (news.tracking) {
+                        news.length = 0;
                         for (const t of news.tracking) {
-                            news.length = 0;
                             news.length = t.length ? t.length : news.length;
                         }
                         delete news.tracking;
                     }
                 }
 
+                const start = Date.now();
                 await this.library.writeFromJson(`videos`, `videos`, definition.statesObjects, data, true);
+                await this.library.garbageColleting(`videos.channels.`, Date.now() - start + 10, false);
                 await this.library.writedp(
                     'videos.lastUpdate',
                     new Date().getTime(),
@@ -585,9 +587,12 @@ class Tagesschau extends utils.Adapter {
     async updateScrollIntervals(topic: string | null, val?: boolean): Promise<void> {
         if (topic !== null && val !== undefined) {
             await this.library.writedp(
-                `news.${topic}.autoScrollEnabled`,
+                `news.${topic}.controls.autoScrollEnabled`,
                 val,
                 definition.genericStateObjects.autoScrollEnabled,
+                true,
+                false,
+                false,
                 true,
             );
         }
@@ -600,10 +605,10 @@ class Tagesschau extends utils.Adapter {
                 this.clearInterval(this.scrollIntervals[t]);
                 this.scrollIntervals[t] = undefined;
             }
-            if ((this.library.readdb(`news.${t}.autoScrollEnabled`) || {}).val) {
+            if (this.config.newsEnabled && this.library.readdb(`news.${t}.controls.autoScrollEnabled`)?.val) {
                 this.scrollIntervals[t] = this.setInterval(
                     async () => {
-                        await this.onStateChange(`tagesschau.0.news.${t}.scrollForward`, {
+                        await this.onStateChange(`${this.namespace}.news.${t}.controls.scrollForward`, {
                             val: true,
                             ack: false,
                             ts: new Date().getTime(),
@@ -611,7 +616,8 @@ class Tagesschau extends utils.Adapter {
                             from: this.namespace,
                         });
                     },
-                    ((this.library.readdb(`news.${t}.autoScrollInterval`) || { val: 30 }).val as number) * 1000,
+                    ((this.library.readdb(`news.${t}.controls.autoScrollInterval`) || { val: 30 }).val as number) *
+                        1000,
                 );
             }
         }
@@ -642,6 +648,17 @@ class Tagesschau extends utils.Adapter {
         }
     }
 
+    /**
+     * Confirm a user input. Always written, because the library does not know the value the user has set.
+     *
+     * @param id state id without namespace
+     * @param val value to confirm
+     * @param obj object definition
+     */
+    private async confirm(id: string, val: ioBroker.StateValue, obj: ioBroker.StateObject): Promise<void> {
+        await this.library.writedp(id, val, obj, true, false, false, true);
+    }
+
     async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
         if (!state || state.ack) {
             return;
@@ -657,18 +674,22 @@ class Tagesschau extends utils.Adapter {
         const ownPath = parts.slice(2, -1).join('.');
         switch (parts[5] as keyof typeof definition.genericStateObjects) {
             case 'scrollStep': {
-                await this.library.writedp(ownId, state.val, definition.genericStateObjects.scrollStep, true);
+                await this.confirm(
+                    ownId,
+                    Math.max(0, Number(state.val) || 0),
+                    definition.genericStateObjects.scrollStep,
+                );
                 break;
             }
             case 'scrollForward':
             case 'scrollBackward': {
-                if (parts[4] === 'scrollForward') {
-                    await this.library.writedp(ownId, state.val, definition.genericStateObjects.scrollForward, true);
+                if (parts[5] === 'scrollForward') {
+                    await this.confirm(ownId, false, definition.genericStateObjects.scrollForward);
                     state.val =
                         (((this.library.readdb(`${ownPath}.firstNewsAt`) || {}).val as number) || 0) +
                         (((this.library.readdb(`${ownPath}.scrollStep`) || {}).val as number) || 0);
                 } else {
-                    await this.library.writedp(ownId, state.val, definition.genericStateObjects.scrollBackward, true);
+                    await this.confirm(ownId, false, definition.genericStateObjects.scrollBackward);
                     state.val =
                         (((this.library.readdb(`${ownPath}.firstNewsAt`) || {}).val as number) || 0) -
                         (((this.library.readdb(`${ownPath}.scrollStep`) || {}).val as number) || 0);
@@ -694,7 +715,7 @@ class Tagesschau extends utils.Adapter {
                     }
                 }
                 let news = this.receivedNews[topic];
-                if (news) {
+                if (news && news.length > 0) {
                     // is the number in the range of the news?
                     news = this.library.cloneGenericObject(news) as NewsEntity[];
                     state.val = Math.round(state.val);
@@ -707,21 +728,19 @@ class Tagesschau extends utils.Adapter {
                             : this.config.maxEntries + state.val;
                     news = news.slice(state.val, end);
                     await this.writeNews({ news: news, newsCount: news.length }, topic, undefined);
-                    await this.library.writedp(
+                    await this.confirm(
                         `news.${topic}.controls.firstNewsAt`,
                         state.val,
                         definition.genericStateObjects.firstNewsAt,
-                        true,
                     );
                 }
                 break;
             }
             case 'autoScrollInterval': {
-                await this.library.writedp(
+                await this.confirm(
                     ownId,
-                    ((state.val as number) || 0) < 2 ? 2 : state.val,
+                    Math.min(Math.max(2, Number(state.val) || 0), MAX_TIMER_SECONDS),
                     definition.genericStateObjects.autoScrollInterval,
-                    true,
                 );
                 await this.updateScrollIntervals(topic, undefined);
                 break;
@@ -730,7 +749,7 @@ class Tagesschau extends utils.Adapter {
                 await this.updateScrollIntervals(topic, !!state.val);
                 break;
             }
-            case 'default': {
+            default: {
                 this.log.error(`Why we are here? Report to developer: Command not processed! state: ${id}`);
                 break;
             }

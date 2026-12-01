@@ -1,7 +1,4 @@
 {
-    "tagesschau adapter settings": "Налаштування адаптера для tagesschau",
-    "option1": "варіант1",
-    "option2": "варіант2",
     "1x1-144": "Формат: 1х1 - Роздільна здатність: 144",
     "1x1-256": "Формат: 1х1 - Роздільна здатність: 256",
     "1x1-432": "Формат: 1х1 - Роздільна здатність: 432",
@@ -83,5 +80,21 @@
     "Sonstiges": "інше",
     "scrollStep": "Новини за сувій",
     "scrollForward": "Наступні повідомлення",
-    "scrollBackward": "Попередні повідомлення"
+    "scrollBackward": "Попередні повідомлення",
+    "Baden-Württemberg": "Baden-Württemberg",
+    "Bayern": "Bayern",
+    "Berlin": "Berlin",
+    "Brandenburg": "Brandenburg",
+    "Bremen": "Bremen",
+    "Hamburg": "Hamburg",
+    "Hessen": "Hessen",
+    "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommern",
+    "Niedersachsen": "Niedersachsen",
+    "Nordrhein-Westfalen": "Nordrhein-Westfalen",
+    "Rheinland-Pfalz": "Rheinland-Pfalz",
+    "Saarland": "Saarland",
+    "Sachsen": "Sachsen",
+    "Sachsen-Anhalt": "Sachsen-Anhalt",
+    "Schleswig-Holstein": "Schleswig-Holstein",
+    "Thüringen": "Thüringen"
 }

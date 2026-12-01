@@ -1,25 +1,51 @@
-/**
- * This is a dummy TypeScript test file using chai and mocha
- *
- * It's automatically excluded from npm and its build output is excluded from both git and npm.
- * It is advised to test all your modules with accompanying *.test.ts-files
- */
-
 import { expect } from 'chai';
-// import { functionToTest } from "./moduleToTest";
+import type { AdapterClassDefinition } from './lib/library';
+import { Library } from './lib/library';
+import { genericStateObjects } from './lib/definition';
 
-describe('module to test => function to test', () => {
-    // initializing logic
-    const expected = 5;
+describe('Library', () => {
+    const written: { [id: string]: any } = {};
+    const objects: { [id: string]: any } = {};
+    const adapter = {
+        name: 'tagesschau',
+        instance: 0,
+        FORBIDDEN_CHARS: /[^._\-/ :!#$%&()+=@^{}|~\p{Ll}\p{Lu}\p{Nd}]+/gu,
+        extendObject: async (id: string, obj: any) => void (objects[id] = obj),
+        getObjectAsync: async (id: string) => objects[id],
+        setState: async (id: string, state: any) => void (written[id] = state.val),
+    };
+    let library: Library;
 
-    it(`should return ${expected}`, () => {
-        const result = 5;
-        // assign result a value from functionToTest
-        expect(result).to.equal(expected);
-        // or using the should() syntax
-        result.should.equal(expected);
+    beforeEach(() => {
+        for (const o of [written, objects]) {
+            Object.keys(o).forEach(k => delete o[k]);
+        }
+        library = new Library(adapter as unknown as AdapterClassDefinition);
     });
-    // ... more tests => it
-});
 
-// ... more test suites => describe
+    it('keeps false and 0 as known values', async () => {
+        await library.initStates({
+            'tagesschau.0.a': { val: false, ts: 1, ack: true },
+            'tagesschau.0.b': { val: 0, ts: 1, ack: true },
+        });
+        expect(library.readdb('a')?.val).to.equal(false);
+        expect(library.readdb('b')?.val).to.equal(0);
+    });
+
+    it('resets outdated values, but no user settings', async () => {
+        await library.writedp('news.x.title', 'old', genericStateObjects.default);
+        await library.writedp('news.x.controls.scrollStep', 7, genericStateObjects.scrollStep);
+        await library.garbageColleting('news.x.', -1000);
+        expect(written['news.x.title']).to.equal('');
+        expect(written['news.x.controls.scrollStep']).to.equal(7);
+    });
+
+    it('writes a confirmation also if the value is unchanged', async () => {
+        await library.writedp('a', false, genericStateObjects.scrollForward);
+        delete written.a;
+        await library.writedp('a', false, genericStateObjects.scrollForward);
+        expect(written).to.not.have.property('a');
+        await library.writedp('a', false, genericStateObjects.scrollForward, true, false, false, true);
+        expect(written.a).to.equal(false);
+    });
+});

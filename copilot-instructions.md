@@ -303,9 +303,7 @@ npm run test:integration-custom  # Run only the custom integration test
 Integration tests MUST use the working pattern with BOTH success and failure scenarios:
 
 ```javascript
-// Load test setup FIRST to configure mocking for offline testing
-require('./test-setup');
-
+const { startMockServer } = require('./mock-server');
 const path = require('path');
 const { tests } = require('@iobroker/testing');
 
@@ -318,6 +316,7 @@ const TEST_CONFIG = {
 };
 
 tests.integration(path.join(__dirname, '..'), {
+    // see test/integration-tagesschau-offline.js for the current tests
     defineAdditionalTests({ suite }) {
         // SUCCESS TEST: Test normal operation with enabled features
         suite('Test adapter with news configuration - offline mode', (getHarness) => {
@@ -479,7 +478,7 @@ tests.integration(path.join(__dirname, '..'), {
 ##### Key Integration Testing Rules
 
 **CRITICAL PRINCIPLES:**
-1. **ALWAYS use offline testing** - Load `require('./test-setup')` at the top to enable mocking
+1. **ALWAYS use offline testing** - Start `./mock-server` and pass its url: `harness.startAdapterAndWait(false, { TAGESSCHAU_API_BASE: server.url })` (the adapter runs in a separate process, mocking axios has no effect)
 2. **Split test suites** - Use separate suites for different scenarios (can't restart adapter within same `it`)
 3. **Test SUCCESS and FAILURE** - For every "it works" test, add corresponding "it fails when disabled" test
 4. **MUST FAIL when expected states missing** - Use `reject(new Error(...))` not just logging
@@ -520,7 +519,7 @@ tests.integration(path.join(__dirname, '..'), {
 
 ##### What TO Do
 ✅ Use `@iobroker/testing` framework
-✅ Load `./test-setup` to enable mocking
+✅ Use `./mock-server` via `TAGESSCHAU_API_BASE`
 ✅ Configure via `harness.objects.setObject()`
 ✅ Start via `harness.startAdapterAndWait()`
 ✅ Test complete adapter lifecycle with mocked data

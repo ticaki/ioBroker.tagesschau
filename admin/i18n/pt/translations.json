@@ -1,7 +1,4 @@
 {
-    "tagesschau adapter settings": "Configurações do adaptador para tagesschau",
-    "option1": "opção1",
-    "option2": "opção2",
     "1x1-144": "Formato: 1x1 - Resolução: 144",
     "1x1-256": "Formato: 1x1 - Resolução: 256",
     "1x1-432": "Formato: 1x1 - Resolução: 432",
@@ -83,5 +80,21 @@
     "Sonstiges": "Outro",
     "scrollStep": "Notícias por rolagem",
     "scrollForward": "Próximas mensagens",
-    "scrollBackward": "Mensagens anteriores"
+    "scrollBackward": "Mensagens anteriores",
+    "Baden-Württemberg": "Baden-Württemberg",
+    "Bayern": "Bayern",
+    "Berlin": "Berlin",
+    "Brandenburg": "Brandenburg",
+    "Bremen": "Bremen",
+    "Hamburg": "Hamburg",
+    "Hessen": "Hessen",
+    "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommern",
+    "Niedersachsen": "Niedersachsen",
+    "Nordrhein-Westfalen": "Nordrhein-Westfalen",
+    "Rheinland-Pfalz": "Rheinland-Pfalz",
+    "Saarland": "Saarland",
+    "Sachsen": "Sachsen",
+    "Sachsen-Anhalt": "Sachsen-Anhalt",
+    "Schleswig-Holstein": "Schleswig-Holstein",
+    "Thüringen": "Thüringen"
 }
