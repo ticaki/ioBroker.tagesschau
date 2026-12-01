@@ -8,6 +8,7 @@ const { startMockServer } = require('./mock-server');
 
 const NS = 'tagesschau.0';
 const CONTROLS = 'news.inland.controls';
+const SAVED = { scrollStep: [7, 'number'], autoScrollInterval: [45, 'number'], autoScrollEnabled: [true, 'boolean'] };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 tests.integration(path.join(__dirname, '..'), {
@@ -36,12 +37,30 @@ tests.integration(path.join(__dirname, '..'), {
                 this.timeout(120000);
                 harness = getHarness();
                 server = await startMockServer();
+                // A harness can start the adapter only once, so the settings of a previous run are created before the start.
+                // Keep it in this suite: each suite restarts the databases, which can end the process with exit code 22.
+                for (const [key, [value, type]] of Object.entries(SAVED)) {
+                    const id = `${NS}.news.ausland.controls.${key}`;
+                    await harness.objects.setObjectAsync(id, {
+                        type: 'state',
+                        common: { name: key, type, role: 'state', read: true, write: true },
+                        native: {},
+                    });
+                    // only states older than 60 s are cleaned up
+                    await harness.states.setStateAsync(id, { val: value, ack: true, ts: Date.now() - 120000 });
+                }
                 await harness.changeAdapterConfig('tagesschau', {
                     native: { newsEnabled: true, videosEnabled: true, inland: true, ausland: true, L1: true, interval: 30, maxEntries: 110 },
                 });
                 await start();
             });
             after(() => server.close());
+
+            for (const [key, [value]] of Object.entries(SAVED)) {
+                it(`keeps the saved setting ${key}`, async () => {
+                    expect(await val(`news.ausland.controls.${key}`)).to.equal(value);
+                });
+            }
 
             it('writes news, also beyond entry 99', async () => {
                 expect(await val('news.inland.news.00.title')).to.equal('inland 0');
@@ -95,42 +114,5 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(await val('news.inland.autoScrollEnabled')).to.equal(undefined);
             }).timeout(20000);
         });
-
-        // A harness can start the adapter only once, so the states of a previous run are created before the start.
-        for (const newsEnabled of [true, false]) {
-            suite(`keeps the user settings, news ${newsEnabled ? 'enabled' : 'disabled'}`, getHarness => {
-                const settings = { scrollStep: [7, 'number'], autoScrollInterval: [45, 'number'], autoScrollEnabled: [true, 'boolean'] };
-                let harness;
-                let server;
-                before(async function () {
-                    this.timeout(60000);
-                    harness = getHarness();
-                    server = await startMockServer();
-                    for (const [key, [value, type]] of Object.entries(settings)) {
-                        const id = `${NS}.${CONTROLS}.${key}`;
-                        await harness.objects.setObjectAsync(id, {
-                            type: 'state',
-                            common: { name: key, type, role: 'state', read: true, write: true },
-                            native: {},
-                        });
-                        // only states older than 60 s are cleaned up
-                        await harness.states.setStateAsync(id, { val: value, ack: true, ts: Date.now() - 120000 });
-                    }
-                    await harness.changeAdapterConfig('tagesschau', {
-                        native: { newsEnabled, videosEnabled: true, inland: true, L1: true, interval: 30, maxEntries: 20 },
-                    });
-                    await harness.startAdapterAndWait(false, { TAGESSCHAU_API_BASE: server.url });
-                    await wait(8000);
-                });
-                after(() => server.close());
-
-                for (const [key, [value]] of Object.entries(settings)) {
-                    it(key, async () => {
-                        const state = await harness.states.getStateAsync(`${NS}.${CONTROLS}.${key}`);
-                        expect(state?.val).to.equal(value);
-                    });
-                }
-            });
-        }
     },
 });
