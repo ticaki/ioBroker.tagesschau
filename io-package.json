@@ -3,6 +3,19 @@
     "name": "tagesschau",
     "version": "0.6.0",
     "news": {
+      "0.7.0": {
+        "en": "Adapter requires node.js >= 22 and admin >= 7.6.20\nScroll position is kept when the news are updated\nFixed: auto scroll, scroll forward and scroll settings lost on start\nFixed: news contained values of a previous news item\nFixed: more than 100 entries, user-defined keywords, duplicate breaking news, video length and order",
+        "de": "Adapter benötigt node.js >= 22 und Admin >= 7.6.20\nDie Scrollposition bleibt beim Aktualisieren der Nachrichten erhalten\nBehoben: automatisches Scrollen, Vorwärtsscrollen und beim Start verlorene Scroll-Einstellungen\nBehoben: Nachrichten enthielten Werte einer vorherigen Nachricht\nBehoben: mehr als 100 Einträge, eigene Schlüsselwörter, doppelte Eilmeldungen, Länge und Reihenfolge der Videos",
+        "ru": "Для адаптера требуются node.js >= 22 и admin >= 7.6.20\nПозиция прокрутки сохраняется при обновлении новостей\nИсправлено: автопрокрутка, прокрутка вперёд и потеря настроек прокрутки при запуске\nИсправлено: новости содержали значения предыдущей новости\nИсправлено: более 100 записей, пользовательские ключевые слова, дубли срочных новостей, длительность и порядок видео",
+        "pt": "O adaptador requer node.js >= 22 e admin >= 7.6.20\nA posição de rolagem é mantida quando as notícias são atualizadas\nCorrigido: rolagem automática, rolagem para a frente e configurações de rolagem perdidas ao iniciar\nCorrigido: as notícias continham valores de uma notícia anterior\nCorrigido: mais de 100 entradas, palavras-chave próprias, notícias urgentes duplicadas, duração e ordem dos vídeos",
+        "nl": "Adapter vereist node.js >= 22 en admin >= 7.6.20\nDe scrollpositie blijft behouden wanneer het nieuws wordt bijgewerkt\nOpgelost: automatisch scrollen, vooruit scrollen en scrollinstellingen die bij het starten verloren gingen\nOpgelost: nieuws bevatte waarden van een eerder nieuwsbericht\nOpgelost: meer dan 100 items, eigen trefwoorden, dubbel breaking news, lengte en volgorde van video's",
+        "fr": "L'adaptateur nécessite node.js >= 22 et admin >= 7.6.20\nLa position de défilement est conservée lors de la mise à jour des actualités\nCorrigé : défilement automatique, défilement vers l'avant et réglages de défilement perdus au démarrage\nCorrigé : les actualités contenaient des valeurs d'une actualité précédente\nCorrigé : plus de 100 entrées, mots-clés personnalisés, flashs info en double, durée et ordre des vidéos",
+        "it": "L'adattatore richiede node.js >= 22 e admin >= 7.6.20\nLa posizione di scorrimento viene mantenuta quando le notizie vengono aggiornate\nCorretto: scorrimento automatico, scorrimento in avanti e impostazioni di scorrimento perse all'avvio\nCorretto: le notizie contenevano valori di una notizia precedente\nCorretto: più di 100 voci, parole chiave personalizzate, ultime notizie duplicate, durata e ordine dei video",
+        "es": "El adaptador requiere node.js >= 22 y admin >= 7.6.20\nLa posición de desplazamiento se conserva al actualizar las noticias\nCorregido: desplazamiento automático, desplazamiento hacia delante y ajustes de desplazamiento perdidos al iniciar\nCorregido: las noticias contenían valores de una noticia anterior\nCorregido: más de 100 entradas, palabras clave propias, noticias de última hora duplicadas, duración y orden de los vídeos",
+        "pl": "Adapter wymaga node.js >= 22 i admin >= 7.6.20\nPozycja przewijania jest zachowywana podczas aktualizacji wiadomości\nNaprawiono: automatyczne przewijanie, przewijanie do przodu i utratę ustawień przewijania przy starcie\nNaprawiono: wiadomości zawierały wartości poprzedniej wiadomości\nNaprawiono: ponad 100 wpisów, własne słowa kluczowe, zduplikowane pilne wiadomości, długość i kolejność filmów",
+        "uk": "Адаптер потребує node.js >= 22 та admin >= 7.6.20\nПозиція прокручування зберігається під час оновлення новин\nВиправлено: автопрокручування, прокручування вперед і втрату налаштувань прокручування під час запуску\nВиправлено: новини містили значення попередньої новини\nВиправлено: понад 100 записів, власні ключові слова, дублікати термінових новин, тривалість і порядок відео",
+        "zh-cn": "适配器需要 node.js >= 22 和 admin >= 7.6.20\n更新新闻时保留滚动位置\n修复：自动滚动、向前滚动以及启动时丢失滚动设置\n修复：新闻包含上一条新闻的值\n修复：超过 100 条记录、自定义关键词、重复的突发新闻、视频时长和顺序"
+      },
       "0.6.0": {
         "en": "Breaking News are now also retrieved from the Tagesschau homepage API and polled every 5 minutes",
         "de": "Neuigkeiten werden nun auch von der Tagesschau-Homepage-API abgerufen und alle 5 Minuten abgefragt.",
@@ -158,7 +171,7 @@
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.6.17"
+        "admin": ">=7.6.20"
       }
     ]
   },

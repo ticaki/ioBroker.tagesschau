@@ -248,7 +248,7 @@
         },
         "video": {
             "type": "checkbox",
-            "label": "Video",
+            "label": "video",
             "newLine": false,
             "xs": 12,
             "sm": 12,
@@ -332,7 +332,7 @@
             "label": "interval",
             "tooltip": "intervalTooltip",
             "min": 5,
-            "max": 1000000,
+            "max": 35791,
             "step": 1,
             "newLine": true,
             "xs": 12,

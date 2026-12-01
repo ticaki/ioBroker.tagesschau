@@ -1,7 +1,4 @@
 {
-    "tagesschau adapter settings": "Настройки адаптера для tagesschau",
-    "option1": "вариант 1",
-    "option2": "вариант 2",
     "1x1-144": "Формат: 1x1 — Разрешение: 144",
     "1x1-256": "Формат: 1x1 - разрешение: 256",
     "1x1-432": "Формат: 1x1 - разрешение: 432",
@@ -83,5 +80,21 @@
     "Sonstiges": "Другой",
     "scrollStep": "Новости за прокрутку",
     "scrollForward": "Следующие сообщения",
-    "scrollBackward": "Предыдущие сообщения"
+    "scrollBackward": "Предыдущие сообщения",
+    "Baden-Württemberg": "Baden-Württemberg",
+    "Bayern": "Bayern",
+    "Berlin": "Berlin",
+    "Brandenburg": "Brandenburg",
+    "Bremen": "Bremen",
+    "Hamburg": "Hamburg",
+    "Hessen": "Hessen",
+    "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommern",
+    "Niedersachsen": "Niedersachsen",
+    "Nordrhein-Westfalen": "Nordrhein-Westfalen",
+    "Rheinland-Pfalz": "Rheinland-Pfalz",
+    "Saarland": "Saarland",
+    "Sachsen": "Sachsen",
+    "Sachsen-Anhalt": "Sachsen-Anhalt",
+    "Schleswig-Holstein": "Schleswig-Holstein",
+    "Thüringen": "Thüringen"
 }

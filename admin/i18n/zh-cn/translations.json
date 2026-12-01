@@ -1,7 +1,4 @@
 {
-    "tagesschau adapter settings": "tagesschau的适配器设置",
-    "option1": "选项1",
-    "option2": "选项2",
     "1x1-144": "格式：1x1 - 分辨率：144",
     "1x1-256": "格式：1x1 - 分辨率：256",
     "1x1-432": "格式：1x1 - 分辨率：432",
@@ -83,5 +80,21 @@
     "Sonstiges": "其他",
     "scrollStep": "每卷新闻",
     "scrollForward": "下一个消息",
-    "scrollBackward": "以前的消息"
+    "scrollBackward": "以前的消息",
+    "Baden-Württemberg": "Baden-Württemberg",
+    "Bayern": "Bayern",
+    "Berlin": "Berlin",
+    "Brandenburg": "Brandenburg",
+    "Bremen": "Bremen",
+    "Hamburg": "Hamburg",
+    "Hessen": "Hessen",
+    "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommern",
+    "Niedersachsen": "Niedersachsen",
+    "Nordrhein-Westfalen": "Nordrhein-Westfalen",
+    "Rheinland-Pfalz": "Rheinland-Pfalz",
+    "Saarland": "Saarland",
+    "Sachsen": "Sachsen",
+    "Sachsen-Anhalt": "Sachsen-Anhalt",
+    "Schleswig-Holstein": "Schleswig-Holstein",
+    "Thüringen": "Thüringen"
 }

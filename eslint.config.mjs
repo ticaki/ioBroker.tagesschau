@@ -8,6 +8,7 @@ export default [
     {
         // specify files to exclude from linting here
         ignores: [
+            '.claude/',
             '.dev-server/',
             '.vscode/',
             '*.test.js',
@@ -26,6 +27,8 @@ export default [
         // as this improves maintainability. jsdoc warnings will not block buiuld process.
         rules: {
             'jsdoc/require-jsdoc': 'off',
+            'require-await': 'off',
+            '@typescript-eslint/require-await': 'off',
         },
     },
 
